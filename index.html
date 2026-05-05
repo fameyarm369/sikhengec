@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Execution Lab — Build. Ship. Win.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f2ee;
+    --orange: #ff5500;
+    --yellow: #ffe033;
+    --green: #00e676;
+    --card-bg: #141414;
+    --border: rgba(255,255,255,0.08);
+    --muted: #666;
+  }
+ 
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+ 
+  html { scroll-behavior: smooth; }
+ 
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Instrument Sans', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+ 
+  /* Custom Cursor */
+  .cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--orange);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.15s ease;
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1px solid var(--orange);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transition: all 0.25s ease;
+    opacity: 0.5;
+  }
+ 
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.4;
+  }
+ 
+  /* ===== NAVBAR ===== */
+  nav {
+    position: fixed; top: 0; width: 100%;
+    z-index: 100;
+    padding: 20px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--orange); }
+  nav ul { list-style: none; display: flex; gap: 32px; }
+  nav ul a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    transition: color 0.2s;
+  }
+  nav ul a:hover { color: var(--white); }
+  .nav-cta {
+    background: var(--orange);
+    color: var(--black) !important;
+    padding: 8px 20px;
+    border-radius: 4px;
+    font-weight: 600 !important;
+    transition: transform 0.2s, background 0.2s !important;
+  }
+  .nav-cta:hover { background: #ff7733 !important; transform: translateY(-1px); }
+ 
+  /* ===== HERO ===== */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 120px 48px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+ 
+  .hero-grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,85,0,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,85,0,0.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+  }
+ 
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,85,0,0.12);
+    border: 1px solid rgba(255,85,0,0.25);
+    color: var(--orange);
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 0.78rem;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    width: fit-content;
+    animation: fadeUp 0.6s ease forwards;
+  }
+  .badge-dot {
+    width: 6px; height: 6px;
+    background: var(--orange);
+    border-radius: 50%;
+    animation: pulse 1.5s ease infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+ 
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(3rem, 7vw, 6.5rem);
+    line-height: 0.95;
+    letter-spacing: -3px;
+    max-width: 900px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  h1 .accent { color: var(--orange); }
+  h1 .line2 { 
+    -webkit-text-stroke: 1px var(--white);
+    color: transparent;
+  }
+ 
+  .hero-sub {
+    margin-top: 28px;
+    font-size: 1.1rem;
+    color: #888;
+    max-width: 480px;
+    line-height: 1.6;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+ 
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 40px;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+ 
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--orange);
+    color: var(--black);
+    padding: 14px 28px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    text-decoration: none;
+    border: none;
+    cursor: none;
+    transition: all 0.2s;
+    letter-spacing: 0.2px;
+  }
+  .btn-primary:hover { background: #ff7733; transform: translateY(-2px); box-shadow: 0 12px 32px rgba(255,85,0,0.3); }
+ 
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--white);
+    padding: 14px 24px;
+    border-radius: 6px;
+    font-weight: 500;
+    font-size: 0.95rem;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    cursor: none;
+    transition: all 0.2s;
+  }
+  .btn-ghost:hover { border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.04); }
+ 
+  .hero-stats {
+    display: flex;
+    gap: 40px;
+    margin-top: 64px;
+    padding-top: 40px;
+    border-top: 1px solid var(--border);
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    color: var(--white);
+  }
+  .stat-num span { color: var(--orange); }
+  .stat-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 0.3px;
+  }
+ 
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+ 
+  /* ===== SECTIONS ===== */
+  section { padding: 100px 48px; }
+ 
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--orange);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+ 
+  h2 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    letter-spacing: -1.5px;
+    line-height: 1.05;
+    margin-bottom: 12px;
+  }
+ 
+  .section-sub {
+    color: var(--muted);
+    font-size: 1rem;
+    max-width: 500px;
+    line-height: 1.6;
+    margin-bottom: 56px;
+  }
+ 
+  /* ===== ABOUT / OFFER CARDS ===== */
+  #offer { background: #0d0d0d; }
+ 
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 48px;
+  }
+ 
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--orange), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .card:hover { border-color: rgba(255,85,0,0.3); transform: translateY(-4px); }
+  .card:hover::before { opacity: 1; }
+ 
+  .card-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    margin-bottom: 20px;
+    background: rgba(255,85,0,0.1);
+  }
+ 
+  .card h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 10px;
+    letter-spacing: -0.3px;
+  }
+ 
+  .card p {
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
+ 
+  /* ===== CURRICULUM ===== */
+  #curriculum { background: var(--black); }
+ 
+  .curriculum-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+ 
+  .week-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 12px;
+    transition: all 0.2s;
+  }
+  .week-card:hover { border-color: rgba(255,85,0,0.2); }
+ 
+  .week-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+ 
+  .week-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--orange);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+ 
+  .week-card h4 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 8px;
+  }
+ 
+  .week-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+ 
+  .topic-tag {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    color: #aaa;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-family: 'DM Mono', monospace;
+  }
+ 
+  /* Pricing */
+  #pricing { background: #0d0d0d; }
+ 
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 48px;
+  }
+ 
+  .pricing-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    position: relative;
+    transition: all 0.3s;
+  }
+  .pricing-card.featured {
+    border-color: var(--orange);
+    background: linear-gradient(135deg, rgba(255,85,0,0.08), var(--card-bg));
+  }
+  .featured-tag {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--orange);
+    color: var(--black);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 100px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .price-amount {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2.8rem;
+    color: var(--white);
+    letter-spacing: -2px;
+    margin: 16px 0 4px;
+  }
+  .price-amount span { font-size: 1.2rem; color: var(--muted); }
+  .price-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+  .price-features { list-style: none; margin-bottom: 28px; }
+  .price-features li {
+    font-size: 0.875rem;
+    color: #aaa;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .price-features li::before {
+    content: '✓';
+    color: var(--green);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+ 
+  /* ===== MATH SECTION ===== */
+  #math { background: var(--black); }
+ 
+  .math-container {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    max-width: 800px;
+    margin-top: 48px;
+  }
+ 
+  .math-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+  }
+  .math-tab {
+    padding: 14px 24px;
+    font-size: 0.85rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    cursor: none;
+    border: none;
+    background: none;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .math-tab.active {
+    color: var(--orange);
+    border-bottom: 2px solid var(--orange);
+    background: rgba(255,85,0,0.05);
+  }
+  .math-tab:hover { color: var(--white); }
+ 
+  .math-panel { display: none; padding: 28px; }
+  .math-panel.active { display: block; }
+ 
+  .math-input-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+ 
+  .math-input {
+    flex: 1;
+    min-width: 180px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    color: var(--white);
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .math-input:focus { border-color: rgba(255,85,0,0.4); }
+  .math-input::placeholder { color: var(--muted); }
+ 
+  .math-btn {
+    background: var(--orange);
+    color: var(--black);
+    border: none;
+    padding: 12px 22px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.875rem;
+    cursor: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .math-btn:hover { background: #ff7733; transform: translateY(-1px); }
+ 
+  .math-result {
+    margin-top: 20px;
+    padding: 16px 20px;
+    background: rgba(0,230,118,0.06);
+    border: 1px solid rgba(0,230,118,0.15);
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--green);
+    display: none;
+    line-height: 1.6;
+  }
+  .math-result.show { display: block; }
+ 
+  /* ===== AI SECTION ===== */
+  #ai-advisor { background: #0a0808; }
+ 
+  .ai-chat {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    max-width: 700px;
+    margin-top: 48px;
+  }
+ 
+  .ai-chat-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,85,0,0.04);
+  }
+ 
+  .ai-status-dot {
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s ease infinite;
+    flex-shrink: 0;
+  }
+ 
+  .ai-chat-header h4 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+ 
+  .ai-chat-header small {
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-family: 'DM Mono', monospace;
+    margin-left: auto;
+  }
+ 
+  .chat-messages {
+    padding: 24px;
+    min-height: 260px;
+    max-height: 360px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+ 
+  .chat-msg {
+    display: flex;
+    gap: 10px;
+    animation: fadeUp 0.3s ease;
+  }
+ 
+  .msg-avatar {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .msg-avatar.ai { background: rgba(255,85,0,0.15); color: var(--orange); }
+  .msg-avatar.user { background: rgba(255,255,255,0.08); color: var(--white); }
+ 
+  .msg-bubble {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.875rem;
+    color: #ccc;
+    line-height: 1.6;
+    max-width: 80%;
+  }
+  .msg-bubble.ai-bubble {
+    border-color: rgba(255,85,0,0.15);
+    background: rgba(255,85,0,0.04);
+  }
+ 
+  .chat-input-row {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+  }
+ 
+  .chat-input {
+    flex: 1;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    color: var(--white);
+    padding: 11px 16px;
+    border-radius: 8px;
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .chat-input:focus { border-color: rgba(255,85,0,0.4); }
+  .chat-input::placeholder { color: var(--muted); }
+ 
+  .chat-send-btn {
+    background: var(--orange);
+    color: var(--black);
+    border: none;
+    padding: 11px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.875rem;
+    cursor: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .chat-send-btn:hover { background: #ff7733; }
+  .chat-send-btn:disabled { opacity: 0.5; }
+ 
+  .typing-indicator {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 0;
+  }
+  .typing-dot {
+    width: 6px; height: 6px;
+    background: var(--orange);
+    border-radius: 50%;
+    animation: typingBounce 1s ease infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes typingBounce {
+    0%, 100% { transform: translateY(0); opacity: 0.4; }
+    50% { transform: translateY(-6px); opacity: 1; }
+  }
+ 
+  /* ===== QUICK QUESTIONS ===== */
+  .quick-qs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 24px 16px;
+  }
+  .quick-q {
+    background: rgba(255,85,0,0.06);
+    border: 1px solid rgba(255,85,0,0.15);
+    color: #ccc;
+    padding: 6px 12px;
+    border-radius: 100px;
+    font-size: 0.78rem;
+    cursor: none;
+    transition: all 0.2s;
+  }
+  .quick-q:hover { border-color: var(--orange); color: var(--orange); background: rgba(255,85,0,0.1); }
+ 
+  /* ===== COMPETITION ===== */
+  #competition { background: var(--black); }
+ 
+  .competition-banner {
+    background: linear-gradient(135deg, rgba(255,85,0,0.12), rgba(255,224,51,0.08));
+    border: 1px solid rgba(255,85,0,0.25);
+    border-radius: 16px;
+    padding: 48px;
+    text-align: center;
+    margin-top: 48px;
+    position: relative;
+    overflow: hidden;
+  }
+  .competition-banner::before {
+    content: '🏆';
+    position: absolute;
+    font-size: 12rem;
+    opacity: 0.04;
+    top: -20px;
+    right: -20px;
+  }
+ 
+  .competition-banner h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    letter-spacing: -1px;
+    margin-bottom: 12px;
+  }
+  .competition-banner p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    max-width: 500px;
+    margin: 0 auto 32px;
+  }
+ 
+  .prizes {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+  }
+ 
+  .prize-card {
+    background: rgba(10,10,10,0.6);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 28px;
+    text-align: center;
+    min-width: 140px;
+  }
+  .prize-icon { font-size: 1.8rem; margin-bottom: 8px; }
+  .prize-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--yellow);
+    margin-bottom: 4px;
+  }
+  .prize-desc { color: var(--muted); font-size: 0.8rem; }
+ 
+  /* ===== COUNTER ===== */
+  .seats-counter {
+    background: rgba(255,85,0,0.08);
+    border: 1px solid rgba(255,85,0,0.2);
+    border-radius: 10px;
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 48px 0 0;
+    max-width: 500px;
+  }
+  .seats-label { font-size: 0.875rem; color: var(--muted); }
+  .seats-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--orange);
+  }
+  .seats-bar {
+    flex: 1;
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 100px;
+    margin: 0 20px;
+    overflow: hidden;
+  }
+  .seats-fill {
+    height: 100%;
+    background: var(--orange);
+    border-radius: 100px;
+    transition: width 1s ease;
+  }
+ 
+  /* ===== FOOTER ===== */
+  footer {
+    padding: 48px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: gap;
+  }
+  footer .logo { font-size: 1.1rem; }
+  footer p { color: var(--muted); font-size: 0.8rem; }
+  .footer-links { display: flex; gap: 20px; }
+  .footer-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.8rem;
+    transition: color 0.2s;
+  }
+  .footer-links a:hover { color: var(--white); }
+ 
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+ 
+  /* Responsive */
+  @media (max-width: 768px) {
+    nav { padding: 16px 20px; }
+    nav ul { display: none; }
+    section, #hero { padding: 80px 20px; }
+    h1 { font-size: 2.5rem; letter-spacing: -1.5px; }
+    .cards-grid, .pricing-grid, .curriculum-layout { grid-template-columns: 1fr; }
+    .hero-stats { flex-wrap: wrap; gap: 24px; }
+    footer { flex-direction: column; gap: 16px; text-align: center; }
+    .seats-counter { flex-wrap: wrap; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+ 
+<!-- Custom Cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+ 
+<!-- NAVBAR -->
+<nav>
+  <div class="logo">Execution<span>Lab</span></div>
+  <ul>
+    <li><a href="#offer">Program</a></li>
+    <li><a href="#curriculum">Curriculum</a></li>
+    <li><a href="#math">Math Tools</a></li>
+    <li><a href="#ai-advisor">AI Mentor</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#pricing" class="nav-cta">Join Now →</a></li>
+  </ul>
+</nav>
+ 
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-grid-bg"></div>
+ 
+  <div class="hero-badge">
+    <div class="badge-dot"></div>
+    Batch 01 — Now Open
+  </div>
+ 
+  <h1>
+    Build.<br>
+    <span class="line2">Ship.</span><br>
+    <span class="accent">Win.</span>
+  </h1>
+ 
+  <p class="hero-sub">
+    India ka sabse actionable web skills program. HTML, CSS, JavaScript seekho — real projects banao — internship jeeto.
+  </p>
+ 
+  <div class="hero-actions">
+    <a href="#pricing" class="btn-primary">
+      Enroll Now — ₹199 →
+    </a>
+    <a href="#curriculum" class="btn-ghost">
+      See Curriculum
+    </a>
+  </div>
+ 
+  <div class="hero-stats">
+    <div>
+      <div class="stat-num">30<span> seats</span></div>
+      <div class="stat-label">Limited Batch Size</div>
+    </div>
+    <div>
+      <div class="stat-num">4<span> weeks</span></div>
+      <div class="stat-label">Intense Program</div>
+    </div>
+    <div>
+      <div class="stat-num">₹199<span> only</span></div>
+      <div class="stat-label">Launch Batch Price</div>
+    </div>
+    <div>
+      <div class="stat-num">1<span> internship</span></div>
+      <div class="stat-label">Winner Gets</div>
+    </div>
+  </div>
+</section>
+ 
+<!-- OFFER / FEATURES -->
+<section id="offer">
+  <div class="section-label">// What You Get</div>
+  <h2>Execution Lab = Skills +<br>Projects + Opportunity</h2>
+  <p class="section-sub">Sirf theory nahi — hum real execution ke baare mein baat karte hain.</p>
+ 
+  <div class="cards-grid">
+    <div class="card">
+      <div class="card-icon">🧱</div>
+      <h3>HTML + CSS Mastery</h3>
+      <p>Structure aur styling ki solid foundation. Real-world layouts banao jaise professional developers banate hain.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <h3>JavaScript Live</h3>
+      <p>DOM manipulation, events, fetch API — sab kuch hands-on projects ke saath. Sirf slides nahi, actual code.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🏗️</div>
+      <h3>Real Mini Projects</h3>
+      <p>Portfolio-worthy projects build karo. Interview mein dikhane layak cheez banao before the course ends.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🏆</div>
+      <h3>Competition Challenge</h3>
+      <p>Batch ke end mein skill competition hogi. Top performers ko public recognition aur internship milegi.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">📜</div>
+      <h3>Certificate + Portfolio</h3>
+      <p>Verified certificate + resume guidance. LinkedIn pe lagate hi recruiters notice karenge.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🤖</div>
+      <h3>AI-Powered Mentor</h3>
+      <p>24/7 AI mentor available hai career doubt, coding help aur progress tracking ke liye — sirf tumhare liye.</p>
+    </div>
+  </div>
+</section>
+ 
+<!-- CURRICULUM -->
+<section id="curriculum">
+  <div class="section-label">// 4-Week Roadmap</div>
+  <h2>Zero to Deployed<br>in 30 Days</h2>
+  <p class="section-sub">Har week ek milestone hai. Slow nahi chalte — we execute.</p>
+ 
+  <div class="curriculum-layout">
+    <div>
+      <div class="week-card">
+        <div class="week-header">
+          <span class="week-tag">Week 01</span>
+        </div>
+        <h4>HTML & CSS Foundation</h4>
+        <p style="color:#666;font-size:0.85rem;margin-bottom:10px;">Start karo. Dikhne layak banao.</p>
+        <div class="week-topics">
+          <span class="topic-tag">HTML5 Semantics</span>
+          <span class="topic-tag">Flexbox</span>
+          <span class="topic-tag">CSS Grid</span>
+          <span class="topic-tag">Responsive</span>
+          <span class="topic-tag">Portfolio Page</span>
+        </div>
+      </div>
+ 
+      <div class="week-card">
+        <div class="week-header">
+          <span class="week-tag">Week 02</span>
+        </div>
+        <h4>JavaScript Core</h4>
+        <p style="color:#666;font-size:0.85rem;margin-bottom:10px;">Logic aur interactivity add karo.</p>
+        <div class="week-topics">
+          <span class="topic-tag">DOM</span>
+          <span class="topic-tag">Events</span>
+          <span class="topic-tag">Functions</span>
+          <span class="topic-tag">Arrays & Objects</span>
+          <span class="topic-tag">Mini Calculator</span>
+        </div>
+      </div>
+    </div>
+ 
+    <div>
+      <div class="week-card">
+        <div class="week-header">
+          <span class="week-tag">Week 03</span>
+        </div>
+        <h4>Fetch, APIs & Real Apps</h4>
+        <p style="color:#666;font-size:0.85rem;margin-bottom:10px;">Internet se data khींcho, apps banao.</p>
+        <div class="week-topics">
+          <span class="topic-tag">Fetch API</span>
+          <span class="topic-tag">Async/Await</span>
+          <span class="topic-tag">JSON</span>
+          <span class="topic-tag">Weather App</span>
+          <span class="topic-tag">Local Storage</span>
+        </div>
+      </div>
+ 
+      <div class="week-card">
+        <div class="week-header">
+          <span class="week-tag">Week 04</span>
+        </div>
+        <h4>Final Project + Competition</h4>
+        <p style="color:#666;font-size:0.85rem;margin-bottom:10px;">Build. Deploy. Win.</p>
+        <div class="week-topics">
+          <span class="topic-tag">GitHub Pages</span>
+          <span class="topic-tag">Deployment</span>
+          <span class="topic-tag">Portfolio Polish</span>
+          <span class="topic-tag">Presentation</span>
+          <span class="topic-tag">🏆 Competition</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+ 
+<!-- MATH TOOLS SECTION -->
+<section id="math">
+  <div class="section-label">// Interactive Math Tools</div>
+  <h2>Practice While You<br>Learn</h2>
+  <p class="section-sub">Coding ke saath math bhi sharp rakho. Built-in calculators aur visualizers.</p>
+ 
+  <div class="math-container">
+    <div class="math-tabs">
+      <button class="math-tab active" onclick="switchMath('calc')">Calculator</button>
+      <button class="math-tab" onclick="switchMath('percent')">% Tools</button>
+      <button class="math-tab" onclick="switchMath('revenue')">Revenue</button>
+      <button class="math-tab" onclick="switchMath('roi')">Ad ROI</button>
+    </div>
+ 
+    <!-- Basic Calculator -->
+    <div class="math-panel active" id="math-calc">
+      <p style="color:#666;font-size:0.85rem;margin-bottom:16px;">Expression evaluate karo — math ya coding mein use karo.</p>
+      <div class="math-input-row">
+        <input class="math-input" id="calcInput" placeholder="e.g. 100 * 0.15 + 500" type="text" onkeypress="if(event.key==='Enter') doCalc()">
+        <button class="math-btn" onclick="doCalc()">= Calculate</button>
+      </div>
+      <div class="math-result" id="calcResult"></div>
+    </div>
+ 
+    <!-- Percentage Tool -->
+    <div class="math-panel" id="math-percent">
+      <p style="color:#666;font-size:0.85rem;margin-bottom:16px;">Percentage nikalo — fees, discounts, profit sab ke liye.</p>
+      <div class="math-input-row">
+        <input class="math-input" id="percVal" placeholder="Value (e.g. 3500)" type="number">
+        <input class="math-input" id="percPct" placeholder="Percent (e.g. 15)" type="number">
+        <button class="math-btn" onclick="doPercent()">Calculate</button>
+      </div>
+      <div class="math-result" id="percentResult"></div>
+    </div>
+ 
+    <!-- Revenue Calculator -->
+    <div class="math-panel" id="math-revenue">
+      <p style="color:#666;font-size:0.85rem;margin-bottom:16px;">Batch revenue projections — plan karo before launch.</p>
+      <div class="math-input-row">
+        <input class="math-input" id="revStudents" placeholder="Students (e.g. 20)" type="number">
+        <input class="math-input" id="revPrice" placeholder="Price ₹ (e.g. 199)" type="number">
+      </div>
+      <div class="math-input-row" style="margin-top:10px;">
+        <input class="math-input" id="revCost" placeholder="Ad Spend ₹ (e.g. 2000)" type="number">
+        <button class="math-btn" onclick="doRevenue()">Project Revenue</button>
+      </div>
+      <div class="math-result" id="revenueResult"></div>
+    </div>
+ 
+    <!-- Ad ROI -->
+    <div class="math-panel" id="math-roi">
+      <p style="color:#666;font-size:0.85rem;margin-bottom:16px;">Ad campaign ROI check karo — waste karo ya invest?</p>
+      <div class="math-input-row">
+        <input class="math-input" id="roiSpend" placeholder="Ad Spend ₹" type="number">
+        <input class="math-input" id="roiRevenue" placeholder="Revenue Earned ₹" type="number">
+        <button class="math-btn" onclick="doROI()">Calc ROI</button>
+      </div>
+      <div class="math-result" id="roiResult"></div>
+    </div>
+  </div>
+</section>
+ 
+<!-- AI ADVISOR SECTION -->
+<section id="ai-advisor">
+  <div class="section-label">// AI-Powered Mentor</div>
+  <h2>Your 24/7<br>Execution Advisor</h2>
+  <p class="section-sub">Career doubts, coding help, batch strategy — AI mentor se puchho. Powered by Claude AI.</p>
+ 
+  <div class="ai-chat">
+    <div class="ai-chat-header">
+      <div class="ai-status-dot"></div>
+      <h4>Execution Lab AI Mentor</h4>
+      <small>Powered by Claude AI</small>
+    </div>
+ 
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-msg">
+        <div class="msg-avatar ai">EL</div>
+        <div class="msg-bubble ai-bubble">
+          Hey! 👋 Main hoon Execution Lab ka AI Mentor. Tumhare coding doubts, career questions ya batch ke baare mein kuch bhi puchho. Main hamesha ready hoon!
+        </div>
+      </div>
+    </div>
+ 
+    <div class="quick-qs" id="quickQs">
+      <button class="quick-q" onclick="sendQuick('Mujhe web development kaise start karni chahiye?')">Web dev kaise start karein?</button>
+      <button class="quick-q" onclick="sendQuick('HTML CSS JavaScript mein se kya pehle seekhein?')">HTML, CSS ya JS pehle?</button>
+      <button class="quick-q" onclick="sendQuick('Internship ke liye kya skills chahiye?')">Internship ke liye kya chahiye?</button>
+      <button class="quick-q" onclick="sendQuick('Batch 01 join karne ke kya fayde hain?')">Batch join karne ke fayde?</button>
+    </div>
+ 
+    <div class="chat-input-row">
+      <input class="chat-input" id="chatInput" placeholder="Kuch bhi puchho..." onkeypress="if(event.key==='Enter') sendMessage()">
+      <button class="chat-send-btn" id="sendBtn" onclick="sendMessage()">Send →</button>
+    </div>
+  </div>
+</section>
+ 
+<!-- COMPETITION SECTION -->
+<section id="competition">
+  <div class="section-label">// Win Something Real</div>
+  <h2>The Execution<br>Challenge</h2>
+ 
+  <div class="competition-banner">
+    <h3>Batch 01 Competition — Week 4</h3>
+    <p>Sabse best project banao. Apni skills prove karo. Real prizes aur real opportunities jeeto.</p>
+ 
+    <div class="prizes">
+      <div class="prize-card">
+        <div class="prize-icon">🥇</div>
+        <div class="prize-title">1st Place</div>
+        <div class="prize-desc">6-Month Internship + ₹5000 Stipend</div>
+      </div>
+      <div class="prize-card">
+        <div class="prize-icon">🥈</div>
+        <div class="prize-title">2nd Place</div>
+        <div class="prize-desc">3-Month Internship + Certificate</div>
+      </div>
+      <div class="prize-card">
+        <div class="prize-icon">🥉</div>
+        <div class="prize-title">3rd Place</div>
+        <div class="prize-desc">Certificate + Portfolio Feature</div>
+      </div>
+      <div class="prize-card">
+        <div class="prize-icon">🎓</div>
+        <div class="prize-title">All Students</div>
+        <div class="prize-desc">Verified Certificate + Community</div>
+      </div>
+    </div>
+  </div>
+</section>
+ 
+<!-- PRICING -->
+<section id="pricing">
+  <div class="section-label">// Enroll Now</div>
+  <h2>Simple, Honest<br>Pricing</h2>
+  <p class="section-sub">Pehla batch sabse sasta — kyunki hum trust build kar rahe hain.</p>
+ 
+  <!-- Seats Counter -->
+  <div class="seats-counter">
+    <div>
+      <div class="seats-label">Seats Filled</div>
+      <div class="seats-num" id="seatsCount">17/30</div>
+    </div>
+    <div class="seats-bar">
+      <div class="seats-fill" id="seatsFill" style="width:0%"></div>
+    </div>
+    <div style="color:var(--orange);font-weight:700;font-size:0.9rem;">13 left!</div>
+  </div>
+ 
+  <div class="pricing-grid" style="margin-top:32px;">
+    <div class="pricing-card">
+      <div class="section-label" style="margin:0 0 8px;">Basic</div>
+      <div class="price-amount">₹<span></span>199</div>
+      <div class="price-label">One-time payment</div>
+      <ul class="price-features">
+        <li>4-Week Live Program</li>
+        <li>HTML + CSS + JS</li>
+        <li>2 Mini Projects</li>
+        <li>Certificate</li>
+        <li>WhatsApp Community</li>
+      </ul>
+      <a href="https://wa.me/91XXXXXXXXXX?text=JOIN+Batch01+Basic" class="btn-primary" style="width:100%;justify-content:center;">Join Basic →</a>
+    </div>
+ 
+    <div class="pricing-card featured">
+      <div class="featured-tag">⚡ Most Popular</div>
+      <div class="section-label" style="margin:0 0 8px;">Launchpad</div>
+      <div class="price-amount">₹<span></span>299</div>
+      <div class="price-label">One-time payment</div>
+      <ul class="price-features">
+        <li>Everything in Basic</li>
+        <li>3 Real Projects</li>
+        <li>Competition Entry</li>
+        <li>Resume Guidance</li>
+        <li>AI Mentor Access</li>
+        <li>1:1 Doubt Sessions</li>
+      </ul>
+      <a href="https://wa.me/91XXXXXXXXXX?text=JOIN+Batch01+Launchpad" class="btn-primary" style="width:100%;justify-content:center;">Join Launchpad →</a>
+    </div>
+ 
+    <div class="pricing-card">
+      <div class="section-label" style="margin:0 0 8px;">Elite</div>
+      <div class="price-amount">₹<span></span>499</div>
+      <div class="price-label">One-time payment</div>
+      <ul class="price-features">
+        <li>Everything in Launchpad</li>
+        <li>Full Stack Intro (Node.js)</li>
+        <li>LinkedIn Profile Review</li>
+        <li>Internship Referral</li>
+        <li>Batch 02 Early Access</li>
+        <li>Priority Support</li>
+      </ul>
+      <a href="https://wa.me/91XXXXXXXXXX?text=JOIN+Batch01+Elite" class="btn-primary" style="width:100%;justify-content:center;">Join Elite →</a>
+    </div>
+  </div>
+</section>
+ 
+<!-- FOOTER -->
+<footer>
+  <div class="logo">Execution<span>Lab</span></div>
+  <p>© 2025 Execution Lab. Build karo. Ship karo. Jeeto.</p>
+  <div class="footer-links">
+    <a href="#offer">Program</a>
+    <a href="#ai-advisor">AI Mentor</a>
+    <a href="https://wa.me/91XXXXXXXXXX">WhatsApp</a>
+  </div>
+</footer>
+ 
+<script>
+// ===== CUSTOM CURSOR =====
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX - 6 + 'px';
+  cursor.style.top = e.clientY - 6 + 'px';
+  ring.style.left = e.clientX - 18 + 'px';
+  ring.style.top = e.clientY - 18 + 'px';
+});
+document.querySelectorAll('a, button, .quick-q').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.transform = 'scale(2)';
+    ring.style.transform = 'scale(1.4)';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.transform = 'scale(1)';
+    ring.style.transform = 'scale(1)';
+  });
+});
+ 
+// ===== SEATS BAR ANIMATION =====
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('seatsFill').style.width = '57%';
+  }, 800);
+});
+ 
+// ===== MATH TABS =====
+function switchMath(tab) {
+  document.querySelectorAll('.math-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.math-panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('math-' + tab).classList.add('active');
+}
+ 
+// ===== MATH FUNCTIONS =====
+function doCalc() {
+  const expr = document.getElementById('calcInput').value.trim();
+  const result = document.getElementById('calcResult');
+  if (!expr) return;
+  try {
+    // Safe eval using Function
+    const val = new Function('return ' + expr.replace(/[^0-9+\-*/.() %]/g, ''))();
+    result.textContent = `Result: ${val}`;
+    result.className = 'math-result show';
+  } catch {
+    result.textContent = 'Invalid expression. Try: 100 * 0.15 + 500';
+    result.className = 'math-result show';
+    result.style.borderColor = 'rgba(255,85,0,0.3)';
+    result.style.color = 'var(--orange)';
+  }
+}
+ 
+function doPercent() {
+  const val = parseFloat(document.getElementById('percVal').value);
+  const pct = parseFloat(document.getElementById('percPct').value);
+  const result = document.getElementById('percentResult');
+  if (isNaN(val) || isNaN(pct)) {
+    result.textContent = 'Dono values enter karo.';
+    result.className = 'math-result show';
+    return;
+  }
+  const amount = (val * pct / 100).toFixed(2);
+  const after = (val - amount).toFixed(2);
+  result.textContent = `${pct}% of ₹${val} = ₹${amount}\n₹${val} after ${pct}% off = ₹${after}`;
+  result.className = 'math-result show';
+}
+ 
+function doRevenue() {
+  const students = parseFloat(document.getElementById('revStudents').value) || 0;
+  const price = parseFloat(document.getElementById('revPrice').value) || 0;
+  const cost = parseFloat(document.getElementById('revCost').value) || 0;
+  const result = document.getElementById('revenueResult');
+  const gross = students * price;
+  const profit = gross - cost;
+  const roi = cost > 0 ? ((profit / cost) * 100).toFixed(1) : '∞';
+  result.textContent = `Gross Revenue: ₹${gross.toLocaleString()}\nAd Spend: ₹${cost.toLocaleString()}\nNet Profit: ₹${profit.toLocaleString()}\nROI: ${roi}%\n\n${profit > 0 ? '✅ Profitable batch!' : '⚠️ Increase students or reduce spend.'}`;
+  result.className = 'math-result show';
+}
+ 
+function doROI() {
+  const spend = parseFloat(document.getElementById('roiSpend').value) || 0;
+  const rev = parseFloat(document.getElementById('roiRevenue').value) || 0;
+  const result = document.getElementById('roiResult');
+  const profit = rev - spend;
+  const roi = spend > 0 ? ((profit / spend) * 100).toFixed(1) : '∞';
+  const roas = spend > 0 ? (rev / spend).toFixed(2) : '∞';
+  result.textContent = `Net Profit: ₹${profit.toLocaleString()}\nROI: ${roi}%\nROAS: ${roas}x\n\n${roi > 100 ? '🔥 Excellent! Double down on this ad.' : roi > 0 ? '📈 Profitable. Optimize and scale.' : '❌ Loss. Change targeting or offer.'}`;
+  result.className = 'math-result show';
+}
+ 
+// ===== AI CHAT =====
+const chatMessages = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+ 
+function addMsg(text, type) {
+  const div = document.createElement('div');
+  div.className = 'chat-msg';
+  const avatar = type === 'ai' ? 'EL' : 'You';
+  const bubbleClass = type === 'ai' ? 'ai-bubble' : '';
+  div.innerHTML = `
+    <div class="msg-avatar ${type}">${avatar}</div>
+    <div class="msg-bubble ${bubbleClass}">${text}</div>
+  `;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+ 
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'chat-msg';
+  div.id = 'typingMsg';
+  div.innerHTML = `
+    <div class="msg-avatar ai">EL</div>
+    <div class="msg-bubble ai-bubble">
+      <div class="typing-indicator">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div>
+    </div>
+  `;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+ 
+function removeTyping() {
+  const t = document.getElementById('typingMsg');
+  if (t) t.remove();
+}
+ 
+async function sendMessage() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+  chatInput.value = '';
+  sendBtn.disabled = true;
+  document.getElementById('quickQs').style.display = 'none';
+ 
+  addMsg(text, 'user');
+  showTyping();
+ 
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `Tu Execution Lab ka AI Mentor hai. Execution Lab ek web skills training program hai India mein jahan students HTML, CSS, JavaScript seekhte hain, real projects banate hain, aur internship jeette hain.
+ 
+Batch 01 details:
+- Price: ₹199 (Basic), ₹299 (Launchpad), ₹499 (Elite)
+- Duration: 4 weeks
+- Syllabus: HTML5, CSS3, JavaScript, Projects, Deployment
+- Competition at end with internship prize
+- Only 30 seats
+ 
+Tu always Hinglish mein reply kar (Hindi + English mix). Short, helpful aur encouraging responses do. Maximum 3-4 paragraphs. Use emojis sparingly.`,
+        messages: [{ role: 'user', content: text }]
+      })
+    });
+ 
+    removeTyping();
+    if (response.ok) {
+      const data = await response.json();
+      const reply = data.content?.[0]?.text || 'Sorry, kuch technical issue aa gaya. Dobara try karo!';
+      addMsg(reply, 'ai');
+    } else {
+      addMsg('Abhi AI mentor thoda busy hai. WhatsApp pe message karo: wa.me/91XXXXXXXXXX 📲', 'ai');
+    }
+  } catch {
+    removeTyping();
+    addMsg('Internet issue lag raha hai. Thodi der baad try karo ya WhatsApp pe contact karo! 👍', 'ai');
+  }
+ 
+  sendBtn.disabled = false;
+}
+ 
+function sendQuick(text) {
+  chatInput.value = text;
+  sendMessage();
+}
+ 
+// ===== SCROLL ANIMATIONS =====
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.style.opacity = '1';
+      e.target.style.transform = 'translateY(0)';
+    }
+  });
+}, { threshold: 0.1 });
+ 
+document.querySelectorAll('.card, .week-card, .pricing-card, .prize-card').forEach(el => {
+  el.style.opacity = '0';
+  el.style.transform = 'translateY(20px)';
+  el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+  observer.observe(el);
+});
+</script>
+</body>
+</html>
